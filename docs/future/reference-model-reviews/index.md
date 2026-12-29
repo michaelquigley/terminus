@@ -1,6 +1,6 @@
 ---
 title: reference model reviews
-state: researching
+state: pending
 created: 2026-11-18
 tags: [epic, spike]
 ---

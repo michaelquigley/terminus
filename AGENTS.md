@@ -8,15 +8,32 @@ Before making changes, read the latest entries in `docs/journal/`. Check them ag
 
 Start with [the overview](docs/current/overview.md) for current behavior and [territory coverage](docs/current/territory-coverage.md) for what a review covers. Forward-looking work lives in `docs/future/`.
 
-If you came through Zodiac, keep your assigned role. For staged work, read the design and work order named in the handoff, check what earlier stages delivered and take only the assigned stage.
+If you came through Zodiac, keep your assigned role. The roadmap has moved to Ranger v2. If you're resuming earlier work, reread the roadmap instructions below before writing. A staged handoff gives the item directory and stage number.
 
 ## Roadmap
 
-This repo uses Ranger v1 with one Markdown file per item in `docs/future/roadmap/`. Each file starts with YAML frontmatter.
+`docs/future/.ranger/version.yaml` selects Ranger v2 with `version: 2`. Each item lives in `docs/future/<slug>/index.md`. See [multiple review passes](docs/future/multiple-review-passes/index.md) for a real item with a milestone, a related item and supporting material.
 
-You may add items freely: write the file directly with required `title`, `state: inbox`, and `created:` (today, YYYY-MM-DD), optional `tags`/`source`/`log`, and a body that is a small, clear prompt -- the problem or solution to execute, not documentation of it; trust the code and the day's journal entry for what's discoverable, and point a `log:` stamp at the specific journal entry when a card leans on hard-won context. Everything above the first `##` heading is the prompt; supporting material that isn't the prompt goes in named sections below it (`## why` for justification, `## background` for a longer description), which are conventional, never required, and never validated. The filename is the slug of the title (lowercase ASCII, hyphens; discard every other character); never overwrite an existing file. Read sibling items for the shape.
+### Capture and edit
 
-Hard rules: never touch `order.yaml` (priority is the operator's judgment, set at triage); never commit roadmap changes unless directed — the uncommitted diff is the review queue; never delete items; edits change only the lines that express them. Label the kind from the house set when one fits: defect, documentation, enhancement, epic, feature, story; add `spike` alongside it when the work carries unknowns that need discovery.
+Check for existing work first. You may add unranked items freely. For the directory name, lowercase the title, keep ASCII letters, digits, spaces and hyphens, replace spaces with hyphens, collapse runs of hyphens and trim them from both ends. Retitle a new item on collision. Never overwrite an item. Keep its directory name when editing its title.
+
+- Start with YAML frontmatter containing `title`, `state: inbox` and `created` (today, YYYY-MM-DD). Use lowercase titles except for symbols.
+- Use the `tags` list for the kind when one fits. Choose from defect, documentation, enhancement, epic, feature, punchlist and story. Add `spike` for unknowns that need discovery. Optional `source` and `milestone` are strings. `subsystem` takes a list.
+- Keep the prompt above the first `##` heading short and actionable. Put supporting material under optional headings such as `## why` or `## background`. Use a sparse `log` with `stamp` and `note` to point to journal context. Put open requests for Michael in the `needs` list and clear them when answered.
+- Link related items inline with `[title](../other-slug/index.md)`. Keep assets in the item directory. Change only the relevant lines and preserve history.
+
+### Moving and ranking
+
+The lanes are `inbox`, `horizon`, `pending`, `building` and `evaluating`. The implementer moves an assigned item to Building when implementation starts and to Evaluating when the whole change lands for use. An accepted stage alone doesn't move the item. Follow Michael's direction on other moves. On a move, update `state` and set `since` to today. Preserve `created` and rank.
+
+Michael sets priorities and decides retirement. Never edit `docs/future/.ranger/order.yaml`, which ranks directory names across lanes. Keep the whole directory through evaluation. Never delete items. Leave roadmap edits uncommitted for review.
+
+### Staged work
+
+Start at `index.md`. Read `design.md`, `plan.md` and the assigned file in `stages/`. The plan's `stages` list gives filenames without extensions in execution order. Check what earlier stages delivered and take only the assigned stage.
+
+Give each stage YAML frontmatter with a `title`. The design agent records `mercurius: <verdict> <session-id>` in the plan. The implementer records `status: started`, then `status: built` and `terminus: <verdict> <run-id>` in the stage. Record actual verdicts. Only after Michael accepts the stage does the design agent add `accepted: YYYY-MM-DD`.
 
 ## Go conventions and checks
 
@@ -29,7 +46,7 @@ When changing MCP behavior, test with a fresh `terminus serve` process built fro
 
 ## Review and handoff
 
-Use Mercurius for designs and work orders. For implementation, run `make test` and review the changes with `terminus review --kind working-tree` or the equivalent MCP tools. Check the verdict and which qualities ran. The command can succeed with `not_clean`, and a `clean` review can have coverage gaps. Keep Terminus review records and private canon text out of the repo.
+Use Mercurius for designs and plans, including all listed stages. For implementation, run `make test` and review the changes with `terminus review --kind working-tree` or the equivalent MCP tools. Check the verdict and which qualities ran. The command can succeed with `not_clean`, and a `clean` review can have coverage gaps. Keep Terminus review records and private canon text out of the repo.
 
 For work on Terminus itself, Michael delegates routine findings and follow-up rounds to the agent, even when `collect_review` asks for a decision before each fix. If Michael requests a walkthrough, present one finding at a time and wait for his decision before acting or moving on.
 

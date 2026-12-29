@@ -1,6 +1,6 @@
 ---
 title: review a commit, and untracked files
-state: researching
+state: pending
 created: 2026-11-18
 tags: [enhancement]
 ---

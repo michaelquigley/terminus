@@ -1,6 +1,6 @@
 ---
 title: dead-pattern report names general-tier patterns
-state: researching
+state: pending
 created: 2026-09-09
 tags: [enhancement]
 ---

@@ -1,9 +1,0 @@
-horizon:
-  - claude-code-rejects-a-schema-that-names-the-2020-12-draft.md
-researching:
-  - review-a-commit-and-untracked-files.md
-  - dead-pattern-report-names-general-tier-patterns.md
-  - reference-model-reviews.md
-  - multiple-review-passes.md
-  - grouped-reviews.md
-building:
