@@ -1,6 +1,7 @@
 ---
 title: review a commit, and untracked files
-state: pending
+state: horizon
+since: 2026-12-29
 created: 2026-11-18
 tags: [enhancement]
 ---
@@ -8,7 +9,13 @@ tags: [enhancement]
 Two narrow things a review could not be pointed at, met on mega on 2026-11-18. Neither is why that day's reviews ran wide; see the correction below.
 
 - **A change that is already committed.** A review takes the working tree's changes, named paths, or the full tree. Once a batch is committed, the only way to look at it again is by path, which reviews those files whole and not what the batch changed in them. A way to name a commit or a range would let a committed batch be reviewed as the change it was.
-- **A new file that is not yet tracked,** in paths mode. On mega the implementer reported that paths mode refused `ui/src/modal.ts`, which a fix had just created. Not confirmed by the planning agent.
+- **A new file that is not yet tracked,** in paths mode. On Mega the implementer reported that paths mode refused `ui/src/modal.ts`, which a fix had just created. The pinned path resolver rejects an explicitly named untracked file. Working-tree reviews already include it.
+
+## Which tree does the reviewer read?
+
+The reviewer reads the checkout directly. A diff from an earlier commit paired with today's files can show a caller that didn't exist when the change landed. Try a commit whose caller has since changed. Check that the diff, starting files and code the reviewer follows agree on the revision. Decide separately [what a change review should catch](../what-a-change-review-should-catch/index.md).
+
+If the change comes from an outside contributor, account for untrusted project instructions and private review material before running a reviewer. A checkout of the right revision alone gives no isolation. Mega's roadmap holds the contributor workflow.
 
 ## correction, 2026-11-19
 

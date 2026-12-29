@@ -1,20 +1,25 @@
 ---
 title: multiple review passes
-state: pending
+state: horizon
+since: 2026-12-29
 created: 2026-08-25
 tags: [epic, spike]
 ---
 
-include support for multiple review passes. this will be useful for the [grouped reviews](../grouped-reviews/index.md) implementation, and also for additional types of review passes.
+Find a change that benefits from independent passes with different questions. What would a single report need to tell the operator that separate results leave hard to see?
 
-today an agent or operator can manually invoke different configurations; this feature would allow multiple passes/configurations to all aggregate into a single "review cycle" and report.
+Try a rubric review alongside a [reference model review](../reference-model-reviews/index.md). For [grouped reviews](../grouped-reviews/index.md), check whether the groups actually need separate reviewers. A caller can already start several runs.
 
-## discussion
+## What a cycle reports
 
-the selected/excluded-quality aggregation rule is settled in the [2026-08-25 journal](../../journal/2026-08-25.md): a quality counts as selected for the cycle if any pass selected it, and the cycle's excluded set is the union of the per-pass exclusions minus every quality some pass selected. a quality excluded by one pass but selected by another therefore does not appear as cycle-level excluded. this describes quality selection, not whether the cycle is clean; aggregation of findings and verdicts still needs design.
+Michael settled [quality selection](../../journal/2026-08-25.md#report-excluded-qualities-seams-parked-on-multiple-review-passes) for the cycle. Count a quality as selected if any pass selected it. Take the union of the per-pass exclusions and subtract every quality selected by any pass. How to combine findings and verdicts remains open.
 
-the September [territory-coverage implementation](../../current/territory-coverage.md) also reports which starting-point files project-local qualities reach. the cycle must define file-level coverage separately: the union of selected qualities cannot establish which files were covered across passes. preserve the distinction between coverage and the findings verdict, including how ad-hoc and unavailable assessments participate. [Coverage follow-ons][coverage] records this boundary.
+Define [file coverage](../../current/territory-coverage.md) separately. The union of selected qualities cannot tell us which starting files project-local qualities reached across passes. Account for passes with different files, ad hoc reviews without an assessment and historical records with no coverage data. Keep coverage separate from the findings verdict.
 
-a second seam rides in: the territory bypass means a `--quality` pass inherits the starting-points-not-a-fence model, so "spot-check this quality on these files" silently becomes "this quality on the whole tree, reached from these files." fine for forcing a question a filter would answer no to, but a multi-pass design should name it deliberately — a pass that means "check quality x on the files i changed" is a different review shape than "check quality x everywhere", and the design should decide which shape a named pass is.
+An explicit `--quality` bypasses territory selection. A reviewer can still follow the starting files into the rest of the tree. If a pass names files and a quality, decide [how far the review should go](../what-a-change-review-should-catch/index.md).
 
-[coverage]: ../territory-coverage-follow-ons.md
+## Repeated sampling
+
+Sterling stage 7 took seven rounds in July. Rounds 3, 5 and 7 were clean, and rounds 4 and 6 found real blockers. The agent kept working on advisories between reviews. That history leaves open what two reviewers would have found independently on the same tree.
+
+The original proposal would require a blocker to recur across samples. Test what genuine defects that would demote before considering such a change. The caller decides whether to fix an advisory, run another review or ask for help.

@@ -102,4 +102,4 @@ Full scope follows Git's index: untracked files are absent; staged additions are
 
 Old binaries reject `coverage_exclusions` under strict rubric parsing. Install parser support before adding that key to shared canon, and reconnect MCP clients to the updated server before relying on audit discovery. Historical results need no backfill.
 
-Coverage describes one rubric and one file set. It does not aggregate review passes, infer missing invariants, impose low-coverage thresholds, or automatically widen selection, block verdicts, or edit canon. [Follow-on boundaries](../future/territory-coverage-follow-ons.md) preserve the separately scoped work.
+Coverage describes one rubric and one file set. It does not aggregate review passes, infer missing invariants, impose low-coverage thresholds, or automatically widen selection, block verdicts, or edit canon.

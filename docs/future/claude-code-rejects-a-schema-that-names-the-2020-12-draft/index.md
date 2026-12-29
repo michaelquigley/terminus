@@ -1,6 +1,7 @@
 ---
 title: claude code rejects a schema that names the 2020-12 draft
-state: horizon
+state: pending
+since: 2026-12-29
 created: 2026-11-24
 tags: [defect]
 source: narratus stage 3; narratus docs/journal/2026-11-24.md
@@ -12,4 +13,4 @@ Remove the `$schema` line from `internal/findings/schema.json`, or strip it befo
 
 Claude Code 2.1.326 refuses a schema whose `$schema` is `https://json-schema.org/draft/2020-12/schema`. Run as `claude -p --json-schema`, it exits with `--json-schema is not a valid JSON Schema: no schema with key or ref "https://json-schema.org/draft/2020-12/schema"`. The same schema without that line is accepted. Seen first in narratus, whose Claude narrator failed at once, and then reproduced on its own with a one-property schema, on 2026-11-24.
 
-A review run with the `claude` reviewer is expected to fail at launch. That was not run to confirm: the installation reviews with pi, which has no schema enforcement, and that is why nothing has failed.
+On 2026-12-29 Claude Code 2.1.358 rejected Terminus's actual findings schema with the same error. With only the declaration removed, the same invocation reached the missing-input check. This exercised argument validation offline with empty stdin. No model review ran.
