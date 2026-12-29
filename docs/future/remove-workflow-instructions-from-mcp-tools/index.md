@@ -1,6 +1,6 @@
 ---
 title: remove workflow instructions from mcp tools
-state: building
+state: evaluating
 since: 2026-12-28
 created: 2026-12-28
 tags: [defect]
@@ -13,7 +13,7 @@ In MCP tool descriptions and results, explain what each tool does, what happened
 
 As agents move from the grimoire to Zodiac, they learn how to work with the operator from the constellation. When Terminus gives conflicting instructions, the agent has to ask the operator to settle a question they've already answered.
 
-Today `collect_review` tells the agent to walk through every finding and wait for a user decision before each fix, even when the operator has delegated routine fixes. The `audit_coverage` description also directs the agent to propose canon changes and rerun the audit, even if the user only asked for a report.
+Before this change, `collect_review` told the agent to walk through every finding and wait for a user decision before each fix, even when the operator had delegated routine fixes. The `audit_coverage` description also directed the agent to propose canon changes and rerun the audit, even if the user only asked for a report.
 
 ## checks
 

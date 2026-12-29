@@ -2,6 +2,7 @@
 title: Remove workflow instructions from MCP discovery and results
 status: built
 terminus: clean 8926d4c3038f
+accepted: 2026-12-28
 ---
 # Stage 1
 
