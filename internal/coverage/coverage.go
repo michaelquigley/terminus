@@ -1,7 +1,7 @@
 // Package coverage computes territory-coverage assessments: for a set of
 // starting-point files, which files no project-local quality of the composed
 // rubric reaches, which rubric exclusion patterns suppress, and — on request
-// — which territory patterns are dead and which local qualities reach each
+// — which local territory patterns are dead and which local qualities reach each
 // file.
 //
 // review-time reporting and the full-tree audit both run this one
@@ -55,8 +55,8 @@ type FileDetail struct {
 	ExclusionPatterns []string
 }
 
-// DeadPattern is a territory pattern that matches no input file. a pattern
-// whose only matches fall in an excluded tree is not dead.
+// DeadPattern is a project-local territory pattern that matches no input
+// file. a pattern whose only matches fall in an excluded tree is live.
 type DeadPattern struct {
 	Quality QualityRef
 	Pattern string
@@ -100,9 +100,8 @@ type Options struct {
 // normalized input files, with exclusions suppressing uncovered-file
 // complaints. project is the resolved project identity; a quality is local
 // when its canon ref sits beneath projects/<project>/. a local quality with
-// no territory reaches every input file. general and foreign-project
-// qualities never supply local matches, but their explicit territory
-// patterns participate in dead-pattern detection.
+// no territory reaches every input file. only project-local qualities
+// contribute coverage matches and dead patterns.
 //
 // every quality territory and exclusion pattern is validated before the
 // assessment is returned, even for an empty file set, and matcher errors
@@ -233,7 +232,7 @@ func Assess(ctx context.Context, project string, composed []canon.Selected, file
 	}
 
 	if opts.WithDeadPatterns {
-		dead, err := deadPatterns(ctx, composed, paths)
+		dead, err := deadPatterns(ctx, local, paths)
 		if err != nil {
 			return Assessment{}, err
 		}
@@ -270,10 +269,9 @@ func qualityMatchesFile(s canon.Selected, file string) (bool, error) {
 	return false, nil
 }
 
-// deadPatterns tests every explicit territory pattern of the composed
-// qualities — local, general, and foreign-project tiers alike — against all
-// input files, collapsing duplicate ref/pattern pairs.
-func deadPatterns(ctx context.Context, composed []canon.Selected, paths []string) ([]DeadPattern, error) {
+// deadPatterns checks each explicit local pattern against all input files,
+// including coverage exclusions, and collapses duplicate ref/pattern pairs.
+func deadPatterns(ctx context.Context, local []canon.Selected, paths []string) ([]DeadPattern, error) {
 	type key struct {
 		ref     string
 		id      string
@@ -281,7 +279,7 @@ func deadPatterns(ctx context.Context, composed []canon.Selected, paths []string
 	}
 	seen := map[key]bool{}
 	var out []DeadPattern
-	for _, s := range composed {
+	for _, s := range local {
 		for _, pattern := range s.Quality.Head.Territory {
 			live, err := patternMatchesAny(ctx, pattern, paths)
 			if err != nil {

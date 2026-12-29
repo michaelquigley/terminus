@@ -136,7 +136,7 @@ func RegisterTools(server *mcp.Server, b *broker.Broker) error {
 
 	if err := register(server, tool[AuditCoverageInput, report.AuditResponse]{
 		name:        "audit_coverage",
-		description: "audit one project rubric, as currently written in the canon, against the full tracked tree; untracked files are not included. repo_path is required; rubric defaults to `rubric`. returns uncovered files after coverage exclusions and dead territory patterns, those that match no tracked file. include_map (default false) also returns a coverage map showing which project-local qualities and exclusion patterns match each file, grouped by directory while preserving file-level differences. read-only: runs no reviewer, writes no review record, and makes no canon edits.",
+		description: "audit one current rubric against the full tracked tree. untracked files are excluded. repo_path is required. rubric defaults to `rubric`. returns uncovered files after coverage exclusions. dead_patterns lists project-local territory patterns that match no tracked file, even among coverage-excluded files. include_map (default false) adds a per-file map of matching project-local qualities and exclusions grouped by directory. this read-only audit runs no reviewer, writes no review record, and makes no canon edits.",
 		annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, DestructiveHint: &destructive},
 		input:       auditInputSchema,
 		output:      auditResponseSchema,

@@ -62,8 +62,8 @@ type Coverage struct {
 	Exclusions     []Exclusion
 }
 
-// DeadPattern is a territory pattern that matches no file in the audited
-// tree, attributed to the quality that declares it.
+// DeadPattern identifies a project-local quality and a territory pattern
+// that matches no file in the audited tree.
 type DeadPattern struct {
 	Quality QualityRef
 	Pattern string

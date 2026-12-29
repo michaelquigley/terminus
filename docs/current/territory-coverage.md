@@ -70,7 +70,9 @@ The audit uses the full tracked tree, runs no reviewer, writes no review record,
 | `dead_patterns` | `{quality: {id, ref}, pattern}` entries, sorted by ref then pattern. |
 | `coverage_map` | Omitted unless requested; an array of `{directory, files}` groups when requested, including `[]` for an empty tree. |
 
-Dead-pattern detection checks explicit territories on every composed quality, including general and foreign-project tiers. Duplicate ref/pattern pairs collapse. Patterns matching only coverage-excluded files are live; territory-free qualities have no explicit patterns to report as dead.
+The audit checks each explicit territory pattern of each project-local quality. A pattern is dead when it matches no tracked file, even if another pattern on the same quality matches. A match on a coverage-excluded file keeps a pattern live. Duplicate ref/pattern pairs collapse. Qualities without territory contribute no patterns.
+
+General qualities can span languages and other projects can have different directory layouts. The audit validates their patterns but leaves them out of `dead_patterns`. A rubric with no project-local qualities returns `dead_patterns: []`, even when every file is uncovered.
 
 Map groups use the immediate parent directory, with `.` for repository-root files. Each file carries its exact path, matching local `{id, ref}` qualities, and matching declared exclusion patterns. Every input file appears, including covered and excluded files. Groups, files, quality refs, and patterns are sorted. For example:
 

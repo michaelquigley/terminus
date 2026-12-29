@@ -303,6 +303,9 @@ func TestAuditCoverageThroughMCP(t *testing.T) {
 	if groups, ok := structuredContent(t, emptyMap)["coverage_map"].([]any); !ok || len(groups) != 0 {
 		t.Fatalf("requested empty coverage_map = %#v, want []", structuredContent(t, emptyMap)["coverage_map"])
 	}
+	if dead, ok := structuredContent(t, emptyMap)["dead_patterns"].([]any); !ok || len(dead) != 0 {
+		t.Fatalf("general-only rubric on an empty tree: dead_patterns = %#v, want []", structuredContent(t, emptyMap)["dead_patterns"])
+	}
 
 	bad, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "audit_coverage", Arguments: map[string]any{"repo_path": t.TempDir()}})
 	if err != nil {

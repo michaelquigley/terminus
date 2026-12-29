@@ -54,7 +54,7 @@ func TestAuditCoverageReadOnlyAndFresh(t *testing.T) {
 	if got := *result.Coverage.FileCounts; got.Total != 4 || got.Excluded != 1 || got.Covered != 1 || got.Uncovered != 2 {
 		t.Fatalf("audit counts = %#v", got)
 	}
-	if len(result.DeadPatterns) != 1 || result.DeadPatterns[0].Pattern != "cmd/**" {
+	if len(result.DeadPatterns) != 1 || result.DeadPatterns[0].Pattern != "retired/**" || result.DeadPatterns[0].Quality.ID != "local" {
 		t.Fatalf("dead patterns = %#v", result.DeadPatterns)
 	}
 	if result.CoverageMap == nil || !mapShowsPerFileDifference(*result.CoverageMap) {
@@ -90,6 +90,9 @@ func TestAuditCoverageReadOnlyAndFresh(t *testing.T) {
 	}
 	if fresh.CoverageMap != nil {
 		t.Fatalf("unrequested map must be omitted: %#v", fresh.CoverageMap)
+	}
+	if len(fresh.DeadPatterns) != 0 {
+		t.Fatalf("only the general quality has an unmatched pattern, got %#v", fresh.DeadPatterns)
 	}
 }
 
@@ -137,7 +140,7 @@ func auditFixtureCanon(t *testing.T, project string) string {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "general", "style.md"), "---\nid: style\n---\n# style\n")
 	writeFile(t, filepath.Join(root, "general", "dead.md"), "---\nid: dead\nterritory:\n  - cmd/**\n---\n# dead\n")
-	writeFile(t, filepath.Join(root, "projects", project, "local.md"), "---\nid: local\nterritory:\n  - internal/*.go\n---\n# local\n")
+	writeFile(t, filepath.Join(root, "projects", project, "local.md"), "---\nid: local\nterritory:\n  - internal/*.go\n  - retired/**\n---\n# local\n")
 	writeFile(t, filepath.Join(root, "projects", project, "rubric.yaml"), fmt.Sprintf("project:\n  repo: %q\nqualities:\n  - ref: projects/%s/local\n    blocking: true\n  - ref: general/style\n  - ref: general/dead\ncoverage_exclusions:\n  - docs/**\n", project, project))
 	return root
 }

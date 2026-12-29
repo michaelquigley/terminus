@@ -12,7 +12,8 @@ import (
 
 func TestAuditCoverageCommandIsReadOnly(t *testing.T) {
 	repo := initGitRepo(t)
-	writeFile(t, filepath.Join(repo, "main.go"), "package main\n")
+	// the only quality is general and its Go pattern matches no file.
+	writeFile(t, filepath.Join(repo, "notes.md"), "notes\n")
 	git(t, repo, "add", ".")
 	git(t, repo, "commit", "-m", "initial")
 	canonRoot := fixtureCanon(t, filepath.Base(repo))
@@ -29,7 +30,7 @@ func TestAuditCoverageCommandIsReadOnly(t *testing.T) {
 	if err := cmd.ExecuteContext(context.Background()); err != nil {
 		t.Fatalf("audit command failed: %v\n%s", err, out.String())
 	}
-	for _, want := range []string{"project: " + filepath.Base(repo), "rubric: rubric", "scope: full", "coverage: rubric contains no project-local qualities; 1 file uncovered", "dead patterns:", "coverage map:", "main.go"} {
+	for _, want := range []string{"project: " + filepath.Base(repo), "rubric: rubric", "scope: full", "coverage: rubric contains no project-local qualities; 1 file uncovered", "dead patterns:\n  (none)", "coverage map:", "notes.md"} {
 		if !strings.Contains(out.String(), want) {
 			t.Fatalf("audit output missing %q:\n%s", want, out.String())
 		}

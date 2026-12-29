@@ -1,12 +1,19 @@
 ---
 title: dead-pattern report names general-tier patterns
-state: pending
+state: evaluating
+since: 2026-12-29
 created: 2026-09-09
 tags: [enhancement]
 ---
 
-`audit_coverage` reports a dead pattern for every territory glob on every composed quality, general tier included. On a Go project that means `truthful-naming`'s `**/*.cpp`, `**/*.h`, `**/*.hpp`, and `**/*.mk` are listed as dead on every audit, and they will be on every Go project in the canon, because a general-tier quality's territory deliberately spans languages. Scope dead-pattern detection to project-local qualities, or label each dead pattern with its tier so a reader can skip the general ones at a glance.
+Report dead territory patterns only for project-local qualities in both the CLI and MCP audits. Keep validating every territory in the rubric. A match on a coverage-excluded file still keeps a pattern live.
 
 ## why
 
-A dead pattern is meant to say "this territory names a package that was renamed or removed" — canon lagging one project. A general-tier pattern for another language is not that; it is the tier doing its job. Four permanent entries at the top of every Go project's audit teach the reader to skim the list, which is how the one real dead pattern gets missed.
+An unmatched local pattern can point to a package the project renamed or removed. Shared qualities can span languages. Terminus itself got four warnings about absent C++ and build files despite having no project-local qualities at all. Labeling the warnings by tier would still leave the reader to sift through them.
+
+## Verification on 2026-12-29
+
+Comparing the old and new CLI across 38 local checkouts kept all 14 project-local warnings and removed 197 general warnings. Coverage summaries and uncovered paths agreed. A fresh stdio server returned the same local warnings with and without the map, and an empty array for a rubric with no local qualities.
+
+Terminus `9095db63afa3` returned `clean` with eight general qualities and no local qualities. Its one advisory led to a test rename to clarify that `Assess` validates every tier before the local scan.

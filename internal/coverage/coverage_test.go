@@ -143,9 +143,12 @@ func TestAllFilesExcluded(t *testing.T) {
 // a rubric with no project-local tier still gets an assessment retaining
 // every uncovered, non-excluded path.
 func TestNoLocalTier(t *testing.T) {
-	composed := []canon.Selected{sel("general", "general/x", "**")}
+	composed := []canon.Selected{sel("general", "general/x", "**", "**/*.cpp")}
 	a := mustAssess(t, "sample", composed,
-		[]string{"a.go", "docs/b.md"}, []string{"docs/**"}, Options{})
+		[]string{"a.go", "docs/b.md"}, []string{"docs/**"}, Options{WithDeadPatterns: true})
+	if a.DeadPatterns == nil || len(a.DeadPatterns) != 0 {
+		t.Fatalf("dead patterns = %#v, want []", a.DeadPatterns)
+	}
 	if len(a.LocalQualities) != 0 {
 		t.Fatalf("local tier = %#v", a.LocalQualities)
 	}
@@ -173,13 +176,20 @@ func TestMalformedLateSegmentPropagates(t *testing.T) {
 	}
 }
 
-// dead patterns span every tier, a pattern whose only matches sit in an
-// excluded tree is not dead, and duplicate ref/pattern pairs collapse.
-func TestDeadPatternsAcrossTiers(t *testing.T) {
+func TestAssessRejectsInvalidNonlocalTerritories(t *testing.T) {
+	for _, ref := range []string{"general/style", "projects/other/style"} {
+		composed := []canon.Selected{sel("style", ref, "bad/[")}
+		if _, err := Assess(context.Background(), "sample", composed, nil, nil, Options{WithDeadPatterns: true}); err == nil {
+			t.Errorf("expected invalid territory on %s to fail the audit", ref)
+		}
+	}
+}
+
+func TestDeadPatternsOnlyForProjectLocalQualities(t *testing.T) {
 	composed := []canon.Selected{
 		sel("local-live", "projects/sample/local-live", "internal/**"),
 		sel("local-excluded-only", "projects/sample/local-excluded-only", "docs/**"),
-		sel("local-dead", "projects/sample/local-dead", "gone/**", "also/gone/**"),
+		sel("local-dead", "projects/sample/local-dead", "gone/**", "also/gone/**", "gone/**"),
 		sel("general-dead", "general/old", "legacy/**"),
 		sel("foreign-dead", "projects/other/old", "stale/**"),
 		sel("territory-free", "projects/sample/wide"),
@@ -187,8 +197,6 @@ func TestDeadPatternsAcrossTiers(t *testing.T) {
 	files := []string{"internal/a.go", "docs/b.md"}
 	a := mustAssess(t, "sample", composed, files, []string{"docs/**"}, Options{WithDeadPatterns: true})
 	want := []DeadPattern{
-		{Quality: QualityRef{ID: "general-dead", Ref: "general/old"}, Pattern: "legacy/**"},
-		{Quality: QualityRef{ID: "foreign-dead", Ref: "projects/other/old"}, Pattern: "stale/**"},
 		{Quality: QualityRef{ID: "local-dead", Ref: "projects/sample/local-dead"}, Pattern: "also/gone/**"},
 		{Quality: QualityRef{ID: "local-dead", Ref: "projects/sample/local-dead"}, Pattern: "gone/**"},
 	}
