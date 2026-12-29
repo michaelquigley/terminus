@@ -61,13 +61,13 @@ reviewer:
   impl: pi        # pi | codex | claude
 ```
 
-Run a review in the foreground:
+List the project's rubrics, then choose a review or audit command.
 
 ```bash
-terminus review                                  # your working-tree changes
+terminus rubrics                                 # available rubrics and their qualities
+terminus review                                  # working-tree changes, or full if clean
 terminus review --kind full                      # the whole tracked repo
 terminus review --kind paths internal/ cmd/      # specific paths
-terminus review --rubric architecture            # a different lens
 terminus audit-coverage --include-map             # full-tree territory evidence
 ```
 
@@ -93,7 +93,7 @@ territory:
 ---
 ```
 
-Bodies follow a section template — `statement`, `why`, `discrimination`, `example`, `boundary` — and the reviewer is steered to each quality's `discrimination` and `boundary` as its flag/skip calibration. The general tier lives at the canon root (e.g. `go-conventions/df-logging.md`); project-local qualities and rubrics live under `projects/<project>/`.
+Bodies follow a section template — `statement`, `why`, `discrimination`, `example`, `boundary` — and the reviewer is steered to each quality's `discrimination` and `boundary` as its flag/skip calibration. The general tier lives at the canon root (e.g. `golang-conventions/df-logging.md`); project-local qualities and rubrics live under `projects/<project>/`.
 
 ### Rubrics
 
@@ -103,9 +103,9 @@ A **rubric** is the list of qualities a review applies, and whether each one blo
 project:
   repo: myapp
 qualities:
-  - ref: go-conventions/df-logging
+  - ref: golang-conventions/df-logging
     blocking: true
-  - ref: go-conventions/truthful-naming
+  - ref: general-conventions/truthful-naming
     blocking: false
 ```
 

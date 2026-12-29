@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+FIX: Corrected the quality references in the README, overview and sample rubric so the examples load against the current canon.
+
 CHANGE: `audit-coverage` and `audit_coverage` now report dead territory patterns only for project-local qualities. The audit still validates patterns from every tier.
 
 FIX: Claude Code rejected the findings schema before review began. The schema now omits the 2020-12 draft declaration. All findings fields and validation rules are unchanged.

@@ -8,7 +8,7 @@ project:
     - uses the df toolkit
 
 qualities:
-  - ref: go-conventions/df-logging
+  - ref: golang-conventions/df-logging
     blocking: true
-  - ref: go-conventions/truthful-naming
+  - ref: general-conventions/truthful-naming
     blocking: false

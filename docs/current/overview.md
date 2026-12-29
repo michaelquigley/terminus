@@ -38,13 +38,15 @@ project:
   repo: terminus
 
 qualities:
-  - ref: go-conventions/df-logging
+  - ref: golang-conventions/df-logging
     blocking: true
 ```
 
 Refs are canon-relative, must not be absolute, and must not escape with `..`. Duplicate quality ids in a composed rubric fail before review.
 
-A project may carry multiple named rubrics, each a different subset of the canon. Rubric files live flat at `projects/<project>/<name>.yaml`, and the default is `rubric.yaml`. `terminus review --rubric architecture` (or the MCP `start_review` `rubric` field) selects a named rubric; an empty request resolves to the default. `terminus rubrics` lists the rubrics a project has. Blocking is per-rubric, so the same quality can block under one rubric and be advisory under another. Rubrics may also declare `coverage_exclusions`, territory patterns that suppress uncovered-file reporting without changing quality selection or findings. Rubrics are independent, hand-authored lists; there is no include/compose mechanism yet.
+A project may carry multiple named rubrics, each a different subset of the canon. Rubric files live flat at `projects/<project>/<name>.yaml`, and the default is `rubric.yaml`. Run `terminus rubrics` to see which names are available. If the project has an `architecture.yaml`, select it with `terminus review --rubric architecture` or set `rubric` to `architecture` in MCP `start_review`. Omitting the name selects the default.
+
+Blocking is per-rubric, so the same quality can block under one rubric and be advisory under another. Rubrics may also declare `coverage_exclusions`, territory patterns that suppress uncovered-file reporting without changing quality selection or findings. Rubrics are independent, hand-authored lists. There is no include/compose mechanism yet.
 
 ## Selection
 
