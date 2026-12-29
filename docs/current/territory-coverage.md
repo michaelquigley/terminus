@@ -24,7 +24,7 @@ The broker calculates coverage from the full composed rubric and the review's ex
 
 The report covers starting points, not every file the reviewer may follow. Working-tree scope includes untracked additions and deleted paths. Path and full scopes use tracked paths. No additional filesystem-existence filter is applied to coverage, so a deleted path can describe scrutiny of its removal.
 
-Ad-hoc reviews bypass rubric loading and report `assessed: false` with `reason: ad_hoc`. Historical records without `coverage` remain unavailable; collection does not reconstruct them from current canon. The monitor CLI stays a lean status view; the coverage object is available in its status artifact.
+Ad-hoc reviews bypass rubric loading and report `assessed: false` with `reason: ad_hoc`. Historical results recorded before coverage existed are still collectable, without a `coverage` field; collection does not reconstruct it from current canon. The monitor CLI stays a lean status view; the coverage object is available in its status artifact.
 
 ## Coverage object
 
@@ -92,7 +92,9 @@ Map groups use the immediate parent directory, with `.` for repository-root file
 }
 ```
 
-MCP discovery describes the optional map and advertises `readOnlyHint: true` and `destructiveHint: false`. Use the map to inspect uneven reach even among already-covered files, propose canon edits, and rerun the audit. It is evidence for judging invariants, not a score or an automatic repair plan.
+MCP discovery describes the optional map and advertises `readOnlyHint: true` and `destructiveHint: false`. The map shows which local qualities and exclusion patterns match each file, so uneven reach is visible even among covered files. It is evidence for judging invariants, not a score or an automatic repair plan.
+
+An audit and a review can disagree about the same checkout. A review assesses its own starting points with the rubric as it stood at dispatch, and a working-tree review includes untracked files. An audit assesses every tracked file with the current rubric. A new file can therefore be uncovered in a review and missing from the audit map until it is tracked.
 
 ## Compatibility and limits
 

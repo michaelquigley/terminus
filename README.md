@@ -136,7 +136,7 @@ The review target — working-tree changes, given paths, or the full tracked rep
 - `collect_review` — collect a completed review by `review_id`, or list known runs when omitted. A still-running review returns a conflict.
 - `audit_coverage` — read-only full-tree audit returning coverage, dead patterns, and an optional per-file map (`include_map: true`); it runs no reviewer and writes no review record.
 
-See [territory coverage](docs/current/territory-coverage.md) for project-local reach, exclusions, response fields, and agent workflows.
+See [territory coverage](docs/current/territory-coverage.md) for project-local reach, exclusions, response fields, and how audit scope differs from a review.
 
 ## Where reviews are written
 

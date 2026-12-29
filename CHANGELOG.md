@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+CHANGE: Breaking for MCP clients. `start_review` no longer returns `next_action`, and `collect_review` no longer returns `review.guidance`. Both are gone from the responses and the advertised output schemas, with no deprecation period or replacement field, so clients that require either key must be updated. The `start_review`, `collect_review`, and `audit_coverage` descriptions now state what each tool does, what its results mean, and how to recover from a conflict. How to present findings, who approves fixes, and whether to review again are left to the calling agent and its operator. Neither field was ever stored, so existing review records need no migration.
+
+To upgrade, first prepare clients to accept responses without either key. Then stop starting reviews and let active ones finish before stopping the old server. Each review runs inside the server process, so one interrupted mid-run keeps a stale `running` status that the next server cannot resume. Start the updated server with the same `log_destination` and reconnect clients to refresh tool discovery. Completed reviews remain collectable.
+
 ## v0.1.5
 
 FEATURE: Added the read-only `audit_coverage` MCP tool and `terminus audit-coverage` CLI command. They evaluate one rubric against the full tracked tree without running a reviewer or writing review artifacts, returning uncovered files, dead territory patterns, and an optional directory-grouped per-file coverage map.

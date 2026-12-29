@@ -29,7 +29,6 @@ type StartReviewOutput struct {
 	StartedAt      string
 	StatusPath     string
 	MonitorCommand string
-	NextAction     string
 }
 
 type CollectReviewInput struct {
@@ -80,7 +79,7 @@ func RegisterTools(server *mcp.Server, b *broker.Broker) error {
 	destructive := false
 	if err := register(server, tool[StartReviewInput, StartReviewOutput]{
 		name:        "start_review",
-		description: "start one Terminus code review in the background. repo_path is required and drives project resolution from the canon. changeset_kind is working-tree, paths, or full; paths mode requires paths. rubric is the named rubric to select qualities from (defaults to the project's `rubric`); the available rubric names come from the canon's projects/<project>/ directory. rubric reviews report territory coverage for their starting-point files in status, result, and collect; coverage gaps do not change the findings verdict. use audit_coverage to investigate full-tree gaps and optionally request its per-file map. qualities is an optional list of canon quality refs to review against directly, bypassing the rubric (an ad-hoc review); when set it takes precedence over rubric, and qualities_blocking makes them blocking (they are advisory by default). use the returned monitor_command while the review runs, then call collect_review with review_id.",
+		description: "start one Terminus code review in the background. repo_path is required and drives project resolution from the canon. changeset_kind sets the starting points: working-tree (the default) covers modified, added, deleted, and untracked files; paths covers the tracked files matched by paths, which it requires; full covers every tracked file. rubric names the rubric that selects qualities (defaults to the project's `rubric`); the available rubric names come from the canon's projects/<project>/ directory. qualities is an optional list of canon quality refs to review against directly, bypassing the rubric (an ad-hoc review); when set it takes precedence over rubric, and qualities_blocking makes them blocking (they are advisory by default). the response carries review_id, which identifies the review to collect_review, and monitor_command, a shell command that waits until the review completes or fails.",
 		input:       startReviewInputSchema,
 		output:      startReviewOutputSchema,
 		run: func(ctx context.Context, in StartReviewInput) (StartReviewOutput, error) {
@@ -103,7 +102,6 @@ func RegisterTools(server *mcp.Server, b *broker.Broker) error {
 				StartedAt:      response.StartedAt.UTC().Format("2006-01-02T15:04:05Z07:00"),
 				StatusPath:     response.StatusPath,
 				MonitorCommand: response.MonitorCommand,
-				NextAction:     response.NextAction,
 			}, nil
 		},
 	}); err != nil {
@@ -112,7 +110,7 @@ func RegisterTools(server *mcp.Server, b *broker.Broker) error {
 
 	if err := register(server, tool[CollectReviewInput, CollectReviewOutput]{
 		name:        "collect_review",
-		description: "collect a completed Terminus review, or list known reviews when review_id is omitted. if a review is still running this returns a conflict error; monitor instead of retrying immediately. findings are triage ordered with blocking findings first. rubric reviews include territory coverage for their starting-point files; coverage gaps can coexist with a clean findings verdict, while ad-hoc coverage is explicitly not assessed. use audit_coverage to investigate full-tree gaps and optionally request its per-file map.",
+		description: "collect a completed Terminus review, or list known reviews when review_id is omitted. a review that is still running returns a conflict error with its review_id and status_path in details; the monitor_command from start_review waits until it completes or fails. a completed review returns its result, and a failed one returns an error describing the failure. findings are ordered blocking first, then advisory. next_finding is the first finding; it is absent when there are none and does not advance on repeated collection. a clean verdict means no blocking findings; advisory findings may be present. coverage describes the starting-point files at dispatch, including those no project-local quality reaches; gaps do not change the verdict. ad-hoc reviews report coverage as not assessed, and older records may have no coverage.",
 		input:       collectReviewInputSchema,
 		output:      collectReviewOutputSchema,
 		run: func(ctx context.Context, in CollectReviewInput) (CollectReviewOutput, error) {
@@ -138,7 +136,7 @@ func RegisterTools(server *mcp.Server, b *broker.Broker) error {
 
 	if err := register(server, tool[AuditCoverageInput, report.AuditResponse]{
 		name:        "audit_coverage",
-		description: "audit one project rubric against its full tracked tree. repo_path is required; rubric defaults to `rubric`. returns uncovered files after coverage exclusions and territory patterns that match no tracked file. set include_map to true (default false) to also return a coverage map showing which project-local qualities reach each file, grouped by directory while preserving file-level differences. use the map to inspect uneven coverage even where files already match a quality. read-only: runs no reviewer, writes no review record, and makes no canon edits. use the evidence to propose canon changes, then rerun the audit to check their effect.",
+		description: "audit one project rubric, as currently written in the canon, against the full tracked tree; untracked files are not included. repo_path is required; rubric defaults to `rubric`. returns uncovered files after coverage exclusions and dead territory patterns, those that match no tracked file. include_map (default false) also returns a coverage map showing which project-local qualities and exclusion patterns match each file, grouped by directory while preserving file-level differences. read-only: runs no reviewer, writes no review record, and makes no canon edits.",
 		annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, DestructiveHint: &destructive},
 		input:       auditInputSchema,
 		output:      auditResponseSchema,

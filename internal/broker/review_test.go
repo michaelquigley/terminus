@@ -375,7 +375,7 @@ func assertExcludedFileFinding(t *testing.T, result CollectReviewResponse) {
 	}
 }
 
-func TestHistoricalResultWithoutCoverageStaysUnavailable(t *testing.T) {
+func TestHistoricalResultOmitsCoverage(t *testing.T) {
 	repo := initGitRepo(t)
 	writeFile(t, filepath.Join(repo, "main.go"), "package main\n")
 	git(t, repo, "add", ".")

@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -19,6 +20,7 @@ import (
 	"github.com/michaelquigley/terminus/internal/errs"
 	"github.com/michaelquigley/terminus/internal/monitor"
 	"github.com/michaelquigley/terminus/internal/report"
+	"github.com/michaelquigley/theharnessbody/reviewer"
 	"github.com/michaelquigley/theharnessbody/reviewer/dummy"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -201,6 +203,55 @@ func TestToolDiscoveryThroughMCP(t *testing.T) {
 			t.Fatalf("start input schema missing %q: %#v", k, props)
 		}
 	}
+
+	// the success schemas are closed, so their members and required lists are
+	// the client contract. the retired workflow fields must be gone from both.
+	startOutput := start.OutputSchema.(map[string]any)
+	startFields := []string{"monitor_command", "project", "review_id", "reviewer", "started_at", "state", "status_path"}
+	assertSchemaMembers(t, "start_review", startOutput, startFields, startFields)
+
+	collectOutput := collect.OutputSchema.(map[string]any)
+	reviewSchema, ok := collectOutput["properties"].(map[string]any)["review"].(map[string]any)
+	if !ok {
+		t.Fatalf("collect output schema missing review: %#v", collectOutput)
+	}
+	assertSchemaMembers(t, "collect_review review", reviewSchema,
+		[]string{"clean", "coverage", "excluded_qualities", "findings", "log_path", "next_finding", "project", "prompt_path", "qualities_selected", "raw", "review_id", "reviewer_name", "rubric", "state", "summary", "verdict"},
+		[]string{"clean", "findings", "log_path", "project", "prompt_path", "qualities_selected", "review_id", "reviewer_name", "state", "summary", "verdict"})
+
+	// descriptions state what a tool does. what happens next is between the
+	// calling agent and its operator, so these directives must not return.
+	for _, name := range []string{"start_review", "collect_review", "audit_coverage"} {
+		description := strings.ToLower(byName[name].Description)
+		for _, directive := range []string{
+			"tell the user", "use the returned", "then call", "monitor instead", "use audit_coverage",
+			"use the map", "use the evidence", "propose", "rerun", "one at a time", "until the user",
+		} {
+			if strings.Contains(description, directive) {
+				t.Errorf("%s description directs the caller with %q: %q", name, directive, byName[name].Description)
+			}
+		}
+	}
+}
+
+func assertSchemaMembers(t *testing.T, name string, schema map[string]any, properties []string, required []string) {
+	t.Helper()
+	var gotProperties []string
+	for k := range schema["properties"].(map[string]any) {
+		gotProperties = append(gotProperties, k)
+	}
+	sort.Strings(gotProperties)
+	if !reflect.DeepEqual(gotProperties, properties) {
+		t.Errorf("%s properties = %v, want %v", name, gotProperties, properties)
+	}
+	var gotRequired []string
+	for _, k := range schema["required"].([]any) {
+		gotRequired = append(gotRequired, k.(string))
+	}
+	sort.Strings(gotRequired)
+	if !reflect.DeepEqual(gotRequired, required) {
+		t.Errorf("%s required = %v, want %v", name, gotRequired, required)
+	}
 }
 
 func TestAuditCoverageThroughMCP(t *testing.T) {
@@ -363,33 +414,13 @@ func TestReviewCollectThroughMCP(t *testing.T) {
 	if startRes.IsError {
 		t.Fatalf("start error: %+v", startRes)
 	}
-	startMap := structuredContent(t, startRes)
+	startMap := successContent(t, startRes)
 	reviewID, _ := startMap["review_id"].(string)
 	if reviewID == "" {
 		t.Fatalf("start response missing review_id: %#v", startMap)
 	}
 
-	// poll collect until the review completes.
-	var collectMap map[string]any
-	deadline := time.Now().Add(3 * time.Second)
-	for {
-		res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{
-			Name:      "collect_review",
-			Arguments: map[string]any{"review_id": reviewID},
-		})
-		if err != nil {
-			t.Fatalf("collect: %v", err)
-		}
-		if !res.IsError {
-			collectMap = structuredContent(t, res)
-			break
-		}
-		if code := collectErrorCode(res); code != errs.CodeConflict || time.Now().After(deadline) {
-			t.Fatalf("collect failed: %#v", res.StructuredContent)
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-
+	collectMap := successContent(t, collectWhenDone(t, cs, reviewID))
 	review, ok := collectMap["review"].(map[string]any)
 	if !ok {
 		t.Fatalf("collect response missing review object: %#v", collectMap)
@@ -425,7 +456,7 @@ func TestReviewCollectThroughMCP(t *testing.T) {
 	if listRes.IsError {
 		t.Fatalf("list error: %+v", listRes)
 	}
-	listMap := structuredContent(t, listRes)
+	listMap := successContent(t, listRes)
 	if _, present := listMap["review"]; present {
 		t.Fatalf("list branch must omit review: %#v", listMap)
 	}
@@ -453,6 +484,232 @@ func TestReviewCollectThroughMCP(t *testing.T) {
 			t.Fatalf("review coverage %s = %#v, want an array", field, coverage[field])
 		}
 	}
+}
+
+// successContent returns a success result's structured content after checking
+// that the text content carries the same data, since clients may read either.
+func successContent(t *testing.T, res *mcp.CallToolResult) map[string]any {
+	t.Helper()
+	if res.IsError {
+		t.Fatalf("unexpected tool error: %#v", res.StructuredContent)
+	}
+	structured := structuredContent(t, res)
+	if len(res.Content) != 1 {
+		t.Fatalf("content = %#v, want one text item", res.Content)
+	}
+	text, ok := res.Content[0].(*mcp.TextContent)
+	if !ok {
+		t.Fatalf("content is %T, want text", res.Content[0])
+	}
+	var parsed map[string]any
+	if err := json.Unmarshal([]byte(text.Text), &parsed); err != nil {
+		t.Fatalf("success text is not JSON: %v (%s)", err, text.Text)
+	}
+	if !reflect.DeepEqual(parsed, structured) {
+		t.Fatalf("success text and structured content differ:\n text: %#v\n structured: %#v", parsed, structured)
+	}
+	return structured
+}
+
+// collectWhenDone polls collect_review until the review completes.
+func collectWhenDone(t *testing.T, cs *mcp.ClientSession, reviewID string) *mcp.CallToolResult {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{
+			Name:      "collect_review",
+			Arguments: map[string]any{"review_id": reviewID},
+		})
+		if err != nil {
+			t.Fatalf("collect: %v", err)
+		}
+		if !res.IsError {
+			return res
+		}
+		if code := collectErrorCode(res); code != errs.CodeConflict || time.Now().After(deadline) {
+			t.Fatalf("collect failed: %#v", res.StructuredContent)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// a review reads the same whether it is collected from the broker that ran it
+// or from its record through a new one, and neither tells the caller what to
+// do next. a reviewer's own suggestion is not terminus's instruction, so it
+// survives verbatim.
+func TestReviewResultsThroughMCP(t *testing.T) {
+	const suggestion = "stop and ask the user before rerunning the review"
+	const advisory = `{"id":"a1","quality":"style","file":"main.go","lines":"1","claim":"c","rationale":"r","suggestion":"` + suggestion + `"}`
+	const blocker = `{"id":"b1","quality":"df-logging","file":"main.go","lines":"3","claim":"c","rationale":"r","suggestion":null}`
+	cases := []struct {
+		name     string
+		findings string
+		verdict  string
+		order    []string
+	}{
+		{name: "advisory before blocker", findings: advisory + "," + blocker, verdict: broker.VerdictNotClean, order: []string{"b1", "a1"}},
+		{name: "advisory only", findings: advisory, verdict: broker.VerdictClean, order: []string{"a1"}},
+		{name: "no findings", verdict: broker.VerdictClean, order: []string{}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			repo := initGitRepo(t)
+			project := filepath.Base(repo)
+			git(t, repo, "commit", "--allow-empty", "-m", "initial")
+			writeFile(t, filepath.Join(repo, "main.go"), "package main\n")
+			writeFile(t, filepath.Join(repo, "docs", "notes.md"), "notes\n")
+
+			opts := broker.Options{
+				LogDestination: t.TempDir(),
+				CanonPath:      resultsCanon(t, project),
+				Reviewer:       dummy.New(dummy.Options{Raw: json.RawMessage(`{"summary":"s","findings":[` + c.findings + `]}`)}),
+				ReviewerInfo:   broker.ReviewerInfo{Name: "dummy", Impl: "dummy"},
+			}
+			cs := dialMCP(t, broker.New(opts))
+			startRes, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "start_review", Arguments: map[string]any{"repo_path": repo}})
+			if err != nil {
+				t.Fatalf("start: %v", err)
+			}
+			start := successContent(t, startRes)
+			if _, present := start["next_action"]; present {
+				t.Fatalf("start response carries next_action: %#v", start)
+			}
+			reviewID := start["review_id"].(string)
+			if want := "terminus monitor --project " + project + " --wait " + reviewID; start["monitor_command"] != want {
+				t.Fatalf("monitor_command = %q, want %q", start["monitor_command"], want)
+			}
+
+			live := successContent(t, collectWhenDone(t, cs, reviewID))
+			disk := successContent(t, collectWhenDone(t, dialMCP(t, broker.New(opts)), reviewID))
+			if !reflect.DeepEqual(live, disk) {
+				t.Fatalf("collection differs by source:\n live: %#v\n disk: %#v", live, disk)
+			}
+
+			review := live["review"].(map[string]any)
+			if _, present := review["guidance"]; present {
+				t.Fatalf("review carries guidance: %#v", review)
+			}
+			if review["verdict"] != c.verdict || review["clean"] != (c.verdict == broker.VerdictClean) {
+				t.Fatalf("verdict = %v, clean = %v, want %v", review["verdict"], review["clean"], c.verdict)
+			}
+			findings, ok := review["findings"].([]any)
+			if !ok {
+				t.Fatalf("findings = %#v, want an array", review["findings"])
+			}
+			order := []string{}
+			for _, f := range findings {
+				order = append(order, f.(map[string]any)["id"].(string))
+			}
+			if !reflect.DeepEqual(order, c.order) {
+				t.Fatalf("finding order = %v, want %v", order, c.order)
+			}
+			next, present := review["next_finding"]
+			if len(findings) == 0 {
+				if present {
+					t.Fatalf("next_finding without findings: %#v", next)
+				}
+			} else {
+				if !reflect.DeepEqual(next, findings[0]) {
+					t.Fatalf("next_finding = %#v, want %#v", next, findings[0])
+				}
+				// the advisory sorts last here but came first from the reviewer.
+				if got := findings[len(findings)-1].(map[string]any)["suggestion"]; got != suggestion {
+					t.Fatalf("finding suggestion = %#v", got)
+				}
+				rawFindings := review["raw"].(map[string]any)["findings"].([]any)
+				if got := rawFindings[0].(map[string]any)["suggestion"]; got != suggestion {
+					t.Fatalf("raw suggestion = %#v", got)
+				}
+			}
+
+			if fmt.Sprint(review["qualities_selected"]) != "2" {
+				t.Fatalf("qualities_selected = %v, want 2", review["qualities_selected"])
+			}
+			local := map[string]any{"id": "cmd-only", "ref": "projects/" + project + "/cmd-only"}
+			if want := []any{map[string]any{"id": local["id"], "ref": local["ref"], "blocking": true}}; !reflect.DeepEqual(review["excluded_qualities"], want) {
+				t.Fatalf("excluded_qualities = %#v, want %#v", review["excluded_qualities"], want)
+			}
+			wantCoverage := map[string]any{
+				"assessed":        true,
+				"file_counts":     map[string]any{"total": 2.0, "excluded": 1.0, "covered": 0.0, "uncovered": 1.0},
+				"local_qualities": []any{local},
+				"uncovered_files": []any{"main.go"},
+				"exclusions":      []any{map[string]any{"pattern": "docs/**", "files": []any{"docs/notes.md"}}},
+			}
+			if !reflect.DeepEqual(review["coverage"], wantCoverage) {
+				t.Fatalf("coverage = %#v, want %#v", review["coverage"], wantCoverage)
+			}
+		})
+	}
+}
+
+// resultsCanon has a blocking and an advisory general quality, a local quality
+// that reaches no fixture file, and a coverage exclusion.
+func resultsCanon(t *testing.T, project string) string {
+	t.Helper()
+	root := fixtureCanon(t, project)
+	writeFile(t, filepath.Join(root, "general", "style.md"), "---\nid: style\n---\n# style\n")
+	writeFile(t, filepath.Join(root, "projects", project, "cmd-only.md"), "---\nid: cmd-only\nterritory:\n  - cmd/**\n---\n# cmd only\n")
+	writeFile(t, filepath.Join(root, "projects", project, "rubric.yaml"), fmt.Sprintf(`project:
+  repo: %q
+qualities:
+  - ref: go-conventions/df-logging
+    blocking: true
+  - ref: general/style
+    blocking: false
+  - ref: projects/%s/cmd-only
+    blocking: true
+coverage_exclusions:
+  - docs/**
+`, project, project))
+	return root
+}
+
+type heldReviewer struct {
+	release chan struct{}
+}
+
+func (r heldReviewer) Review(ctx context.Context, _ reviewer.ReviewRequest) (reviewer.ReviewResponse, error) {
+	select {
+	case <-r.release:
+	case <-ctx.Done():
+		return reviewer.ReviewResponse{}, ctx.Err()
+	}
+	return reviewer.ReviewResponse{Raw: json.RawMessage(`{"summary":"s","findings":[]}`)}, nil
+}
+
+// discovery points a caller at the conflict details to recover from collecting
+// too early, so they must identify the run.
+func TestCollectRunningReviewThroughMCP(t *testing.T) {
+	repo := initGitRepo(t)
+	git(t, repo, "commit", "--allow-empty", "-m", "initial")
+	writeFile(t, filepath.Join(repo, "main.go"), "package main\n")
+	held := heldReviewer{release: make(chan struct{})}
+	cs := dialMCP(t, broker.New(broker.Options{
+		LogDestination: t.TempDir(),
+		CanonPath:      fixtureCanon(t, filepath.Base(repo)),
+		Reviewer:       held,
+		ReviewerInfo:   broker.ReviewerInfo{Name: "held"},
+	}))
+	startRes, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "start_review", Arguments: map[string]any{"repo_path": repo}})
+	if err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	start := successContent(t, startRes)
+	res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "collect_review", Arguments: map[string]any{"review_id": start["review_id"]}})
+	close(held.release)
+	if err != nil {
+		t.Fatalf("collect: %v", err)
+	}
+	if !res.IsError || collectErrorCode(res) != errs.CodeConflict {
+		t.Fatalf("collecting a running review = %#v, want conflict", res.StructuredContent)
+	}
+	details := structuredContent(t, res)["error"].(map[string]any)["details"].(map[string]any)
+	if details["review_id"] != start["review_id"] || details["status_path"] != start["status_path"] {
+		t.Fatalf("conflict details = %#v, want the ids from %#v", details, start)
+	}
+	// let the background run finish writing before its log directory is removed.
+	collectWhenDone(t, cs, start["review_id"].(string))
 }
 
 func collectErrorCode(res *mcp.CallToolResult) string {

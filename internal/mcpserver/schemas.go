@@ -189,11 +189,10 @@ func collectResponseSchema() *jsonschema.Schema {
 			"raw":                anySchema(),
 			"findings":           arraySchema(triageFindingSchema()),
 			"next_finding":       triageFindingSchema(),
-			"guidance":           strSchema(),
 			"coverage":           coverageSchema(),
 		},
 		"review_id", "project", "qualities_selected", "state", "verdict", "clean",
-		"summary", "log_path", "prompt_path", "reviewer_name", "findings", "guidance",
+		"summary", "log_path", "prompt_path", "reviewer_name", "findings",
 	)
 }
 
@@ -223,9 +222,8 @@ var startReviewOutputSchema = objSchema(
 		"started_at":      strSchema(),
 		"status_path":     strSchema(),
 		"monitor_command": strSchema(),
-		"next_action":     strSchema(),
 	},
-	"review_id", "project", "state", "reviewer", "started_at", "status_path", "monitor_command", "next_action",
+	"review_id", "project", "state", "reviewer", "started_at", "status_path", "monitor_command",
 )
 
 var collectReviewInputSchema = objSchema(

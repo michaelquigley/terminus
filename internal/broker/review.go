@@ -216,7 +216,6 @@ func (b *Broker) prepareReview(ctx context.Context, req StartReviewRequest) (*re
 		StartedAt:      startedAt,
 		StatusPath:     job.statusPath,
 		MonitorCommand: b.monitorCommand(project, id),
-		NextAction:     "tell the user this review is running; they can monitor it with the monitor_command and collect it when it completes",
 	}
 	return job, promptText, response, nil
 }
@@ -281,7 +280,6 @@ func (b *Broker) execute(ctx context.Context, job *reviewJob, promptText string)
 		Raw:               append(json.RawMessage(nil), resp.Raw...),
 		Findings:          triage,
 		Coverage:          report.CloneCoverage(job.coverage),
-		Guidance:          reviewGuidance(triage, job.coverage),
 	}
 	if len(triage) > 0 {
 		next := triage[0]
@@ -534,27 +532,6 @@ func orderTriage(classified []findings.Classified) []TriageFindingOutput {
 	return classifiedToTriage(ordered)
 }
 
-func reviewGuidance(findings []TriageFindingOutput, coverageReport *report.Coverage) string {
-	guidance := triageGuidance(findings)
-	if coverageReport == nil {
-		return guidance + " coverage is unavailable for this historical review."
-	}
-	if !coverageReport.Assessed {
-		return guidance + " coverage was not assessed because this is an ad-hoc review."
-	}
-	if coverageReport.FileCounts == nil || coverageReport.FileCounts.Uncovered == 0 {
-		return guidance + " coverage found no uncovered starting-point files."
-	}
-	return fmt.Sprintf("%s coverage found %d uncovered starting-point file(s); clean concerns findings, not territory coverage. use audit_coverage, optionally with its coverage map, to investigate.", guidance, coverageReport.FileCounts.Uncovered)
-}
-
-func triageGuidance(findings []TriageFindingOutput) string {
-	if len(findings) == 0 {
-		return "no findings were returned. summarize that the review is clean, then decide whether another fresh review is needed."
-	}
-	return "present the findings as a concise overview, then walk them one at a time. blocking findings come first. do not implement a fix until the user has decided how to handle that finding."
-}
-
 func writeResult(path string, result CollectReviewResponse) error {
 	file := reviewResultFile{
 		ReviewID:          result.ReviewID,
@@ -645,7 +622,6 @@ func collectFromStored(stored reviewResultFile) CollectReviewResponse {
 		Raw:               append(json.RawMessage(nil), stored.Raw...),
 		Findings:          append([]TriageFindingOutput(nil), stored.Findings...),
 		Coverage:          report.CloneCoverage(stored.Coverage),
-		Guidance:          reviewGuidance(stored.Findings, stored.Coverage),
 	}
 	if len(resp.Findings) > 0 {
 		next := resp.Findings[0]

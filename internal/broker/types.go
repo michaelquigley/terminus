@@ -42,7 +42,6 @@ type StartReviewResponse struct {
 	StartedAt      time.Time
 	StatusPath     string
 	MonitorCommand string
-	NextAction     string
 }
 
 type CollectReviewRequest struct {
@@ -82,7 +81,6 @@ type CollectReviewResponse struct {
 	Raw               json.RawMessage
 	Findings          []TriageFindingOutput
 	NextFinding       *TriageFindingOutput
-	Guidance          string
 	// Coverage is the territory-coverage assessment computed before the
 	// reviewer starts, carried unchanged through status, result, and collect.
 	// new reviews always set it: rubric reviews carry an assessed object,
