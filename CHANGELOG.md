@@ -1,10 +1,12 @@
 # CHANGELOG
 
-## Unreleased
+## v0.2.0
 
 CHANGE: Breaking for MCP clients. `start_review` no longer returns `next_action`, and `collect_review` no longer returns `review.guidance`. Both are gone from the responses and the advertised output schemas, with no deprecation period or replacement field, so clients that require either key must be updated. The `start_review`, `collect_review`, and `audit_coverage` descriptions now state what each tool does, what its results mean, and how to recover from a conflict. How to present findings, who approves fixes, and whether to review again are left to the calling agent and its operator. Neither field was ever stored, so existing review records need no migration.
 
 To upgrade, first prepare clients to accept responses without either key. Then stop starting reviews and let active ones finish before stopping the old server. Each review runs inside the server process, so one interrupted mid-run keeps a stale `running` status that the next server cannot resume. Start the updated server with the same `log_destination` and reconnect clients to refresh tool discovery. Completed reviews remain collectable.
+
+CHANGE: GitHub Actions now packages Linux amd64 builds for `push feed`. Archives from `main` and `v*` tags include a `build.json` record alongside the executable, changelog, configuration examples and overview. Tagged builds attach the same archive to a draft release.
 
 ## v0.1.5
 

@@ -87,7 +87,7 @@ There is no reviewer severity field. After schema validation, Terminus rejects d
 
 Bare `terminus` prints command help and exits successfully. `terminus serve` is the explicit stdio MCP server entry point.
 
-`terminus version` prints shared `push/build` metadata. Unstamped local builds report `v0.1.x [developer build]`; CI builds stamp version, commit, build time, branch, builder, Go runtime, and target through the `push` `ci/ldflags.sh` script.
+`terminus version` prints shared `push/build` metadata. Unstamped local builds report `v0.2.x [developer build]`. CI builds report the version, commit, build time, branch, builder, Go runtime and target.
 
 `terminus review` runs a review in the foreground. It accepts the same starting point as `start_review`:
 
@@ -104,6 +104,12 @@ terminus review --kind paths internal/canon cmd/terminus
 `terminus rubrics --repo <path>` lists the rubric names available for a project, derived from the `*.yaml` files under the canon's `projects/<project>/` directory; the default rubric is marked.
 
 When `--kind` is left at its default and the working tree is clean, the command promotes the review to `full` and prints `working tree clean; reviewing full tracked repo`. This keeps a bare `terminus review` on a committed repo from selecting nothing and reporting a vacuous `clean`. An explicit `--kind working-tree` is always honored, even on a clean tree. The promotion is CLI-only; the MCP `start_review` tool reviews exactly the `changeset_kind` it is given.
+
+## CI and releases
+
+After `make test` passes, GitHub Actions builds a Linux amd64 executable. CI uses the same pinned revision of Push for `ci/ldflags.sh` and `ci/archive.sh`. The latter checks the executable's stamp against the commit, target and any tag, then packages `terminus`, `build.json`, the changelog, both configuration examples and this overview. [Push feed](https://github.com/michaelquigley/push/blob/v0.2.2/docs/current/feed.md) uses the full Git ref in `build.json` to distinguish a build of `main` from a tag on the same commit.
+
+Only pushes to `main` and `v*` tags upload the `terminus-linux-amd64` artifact. A rerun replaces that run's artifact. On a tag, CI attaches the same tarball to a draft release as `terminus-<tag>-linux-amd64.tar.gz`. Wait for the job to finish before publishing the draft. A rerun can replace the draft's archive and refuses to update a release it finds already published.
 
 ## Coverage Audit
 
