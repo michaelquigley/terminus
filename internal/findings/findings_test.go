@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/michaelquigley/df/dd"
 	"github.com/michaelquigley/terminus/internal/canon"
 	"github.com/michaelquigley/theharnessbody/reviewer/schema"
 )
@@ -12,6 +13,16 @@ import (
 func TestSchemaGuardEnvelope(t *testing.T) {
 	if err := schema.GuardEnvelope(Schema()); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestSchemaOmitsDraftDeclarationForClaude(t *testing.T) {
+	doc, err := dd.DecodeStrictJSON(Schema())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := doc["$schema"]; ok {
+		t.Fatal("omit $schema because Claude Code rejects the 2020-12 draft declaration")
 	}
 }
 

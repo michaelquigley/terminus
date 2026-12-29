@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Unreleased
+
+FIX: Claude Code rejected the findings schema before review began. The schema now omits the 2020-12 draft declaration. All findings fields and validation rules are unchanged.
+
 ## v0.2.0
 
 CHANGE: Breaking for MCP clients. `start_review` no longer returns `next_action`, and `collect_review` no longer returns `review.guidance`. Both are gone from the responses and the advertised output schemas, with no deprecation period or replacement field, so clients that require either key must be updated. The `start_review`, `collect_review`, and `audit_coverage` descriptions now state what each tool does, what its results mean, and how to recover from a conflict. How to present findings, who approves fixes, and whether to review again are left to the calling agent and its operator. Neither field was ever stored, so existing review records need no migration.
