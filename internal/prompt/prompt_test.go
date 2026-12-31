@@ -43,6 +43,11 @@ func TestBuildContainsSelectedQualityAndSchema(t *testing.T) {
 		"## Starting Points",
 		"the review is not limited to them",
 		"wherever the problem actually lives",
+		// working-tree findings explain their connection to the change
+		"introduced, exposed or worsened",
+		"existing problem incidentally",
+		"If the connection is uncertain",
+		"Report material findings either way",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("prompt did not contain %q\n%s", want, text)
@@ -58,6 +63,17 @@ func TestBuildContainsSelectedQualityAndSchema(t *testing.T) {
 	} {
 		if strings.Contains(text, absent) {
 			t.Fatalf("prompt still contains stale text %q\n%s", absent, text)
+		}
+	}
+}
+
+func TestChangeRationaleDependsOnReviewKind(t *testing.T) {
+	// an untracked file can be the only starting point and have no diff
+	for _, kind := range []string{changeset.KindWorkingTree, changeset.KindPaths, changeset.KindFull} {
+		text := Build(Request{Changeset: changeset.Changeset{Kind: kind, Files: []string{"main.go"}}})
+		got := strings.Contains(text, "Keep each `rationale` to one or two short sentences")
+		if got != (kind == changeset.KindWorkingTree) {
+			t.Errorf("%s review without a diff has change rationale guidance = %t", kind, got)
 		}
 	}
 }

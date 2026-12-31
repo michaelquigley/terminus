@@ -83,7 +83,9 @@ The reviewer returns:
 }
 ```
 
-There is no reviewer severity field. After schema validation, Terminus rejects duplicate finding ids and unknown quality ids. It does not constrain which file a finding names — findings are not fenced to the changeset, so a finding may land on any file a starting-point change reaches. Blocking is computed only from the selected qualities captured at dispatch. Findings are returned blocking-first, then advisory, preserving reviewer order within each group.
+For `working-tree` reviews, Terminus asks the reviewer to explain the impact and the connection to the change in one or two short sentences in `rationale`. The reviewer should say what the change introduced, exposed or made worse, and identify older problems found incidentally. If the connection is uncertain, the reviewer should say so. The CLI prints each nonblank rationale below its claim for all review kinds. MCP clients receive it in `collect_review`.
+
+There is no reviewer severity field. After schema validation, Terminus rejects duplicate finding ids and unknown quality ids. A finding may name any file the change reaches. Only the selected quality's blocking flag at dispatch determines whether a finding blocks. An incidental finding can still block. Findings are returned blocking-first, then advisory, preserving reviewer order within each group.
 
 ## CLI Surface
 

@@ -5,19 +5,21 @@
 Terminus is the gate before code lands. It runs a fresh-context reviewer (your choice of `pi`, `codex`, or `claude`) against a finite review target, judges the work against criteria that live outside the project, and returns a structured verdict instead of free-form prose. No state, no rounds, no autofix — review, fix or reject, review again.
 
 ```text
-$ terminus review --kind paths internal/auth
+$ terminus review --kind working-tree
 review 'a1b2c3d4e5f6' completed
 project: myapp
 rubric: rubric
 verdict: not_clean
 clean: false
+coverage: no uncovered files (0 excluded from gap reporting)
 reviewer: pi
 findings: 1 blocking, 0 advisory
 prompt: ~/.local/share/terminus/myapp/a1b2c3d4e5f6/_prompt.md
-log:    ~/.local/share/terminus/myapp/a1b2c3d4e5f6/_findings.md
+log: ~/.local/share/terminus/myapp/a1b2c3d4e5f6/_findings.md
 
 - [blocking] f1 (df-logging) internal/auth/session.go:42
-  new code imports the standard library logger instead of df/dl
+  session errors use the standard library logger
+  rationale: the new error path sends session failures to stderr even when the app routes its logs to a file
   suggestion: initialize and use dl for application logging
 ```
 
@@ -114,6 +116,8 @@ A project can carry several **named rubrics** — different subsets of the canon
 ### Starting points, not a fence
 
 The review target — working-tree changes, given paths, or the full tracked repo — is where the reviewer *begins*, not a boundary. It follows a change wherever it reaches (a caller, a dependent) and files findings where the problem actually lives, including files outside the target. The working-tree diff is the seed it traces from, not the limit of what it reviews.
+
+For working-tree reviews, Terminus asks the reviewer to explain how each finding relates to the change. An older problem can still block, even if the reviewer found it incidentally.
 
 ## Interfaces
 

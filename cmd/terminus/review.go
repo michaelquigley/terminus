@@ -162,6 +162,9 @@ func printReviewResult(cmd *cobra.Command, result broker.CollectReviewResponse) 
 		}
 		fmt.Fprintf(out, "- [%s] %s (%s) %s:%s\n", kind, finding.ID, finding.Quality, finding.File, finding.Lines)
 		fmt.Fprintf(out, "  %s\n", finding.Claim)
+		if rationale := strings.TrimSpace(finding.Rationale); rationale != "" {
+			fmt.Fprintf(out, "  rationale: %s\n", rationale)
+		}
 		if finding.Suggestion != nil && strings.TrimSpace(*finding.Suggestion) != "" {
 			fmt.Fprintf(out, "  suggestion: %s\n", strings.TrimSpace(*finding.Suggestion))
 		}

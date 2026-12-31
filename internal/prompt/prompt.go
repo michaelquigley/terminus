@@ -35,6 +35,10 @@ func Build(req Request) string {
 	b.WriteString("Attribute each finding to exactly one selected quality id; introduce no other ids. File each claim under the most specific directly-applicable quality. If any directly-applicable quality is blocking, attribute the finding to a blocking quality; do not launder a blocking violation into an advisory quality. Surface advisories freely.\n\n")
 	b.WriteString("File findings wherever the problem actually lives — any file in the tree, not only the starting points. Use repo-relative slash paths in `file`; use `N/A` only for a whole-codebase claim that names no single file. Deleted paths may not exist in the tree, so judge those from the diff when present.\n\n")
 
+	if req.Changeset.Kind == changeset.KindWorkingTree {
+		b.WriteString("Keep each `rationale` to one or two short sentences. Explain the impact and how this change introduced, exposed or worsened the problem. If you found an existing problem incidentally, say so. If the connection is uncertain, say so. Report material findings either way.\n\n")
+	}
+
 	b.WriteString("## Output Constraints\n\n")
 	b.WriteString("These are enforced but cannot be expressed by the schema; violating any of them fails the entire review:\n\n")
 	b.WriteString("- Every finding `id` is unique within this review.\n")

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+CHANGE: Working-tree reviews now ask the reviewer to explain how each finding relates to the change. `terminus review` prints nonblank rationales below the claims for all review kinds. The MCP schema and blocking rules are unchanged.
+
 FIX: Corrected the quality references in the README, overview and sample rubric so the examples load against the current canon.
 
 CHANGE: `audit-coverage` and `audit_coverage` now report dead territory patterns only for project-local qualities. The audit still validates patterns from every tier.

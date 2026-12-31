@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/michaelquigley/terminus/internal/broker"
 	"github.com/michaelquigley/terminus/internal/changeset"
 	"github.com/michaelquigley/terminus/internal/monitor"
 )
@@ -81,6 +82,32 @@ reviewer:
 		if _, err := os.Stat(filepath.Join(runDir, name)); err != nil {
 			t.Fatalf("expected %s: %v", name, err)
 		}
+	}
+}
+
+func TestPrintReviewResultShowsRationale(t *testing.T) {
+	cmd := newRootCommand()
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	suggestion := "check the error"
+	printReviewResult(cmd, broker.CollectReviewResponse{
+		Findings: []broker.TriageFindingOutput{
+			{Claim: "write error ignored", Rationale: "  the new caller can report success on failure  ", Suggestion: &suggestion, Blocking: true},
+			{Claim: "ambiguous name", Rationale: "this predates the change"},
+			{Claim: "unused field", Rationale: "  "},
+		},
+	})
+	text := out.String()
+	for _, want := range []string{
+		"  write error ignored\n  rationale: the new caller can report success on failure\n  suggestion: check the error\n",
+		"  ambiguous name\n  rationale: this predates the change\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("output missing %q\n%s", want, text)
+		}
+	}
+	if strings.Count(text, "  rationale:") != 2 {
+		t.Fatalf("expected only nonblank rationales\n%s", text)
 	}
 }
 
